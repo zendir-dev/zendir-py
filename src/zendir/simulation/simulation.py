@@ -1278,6 +1278,13 @@ class Simulation(Context):
             if not success:
                 return False
 
+        # SetState replaces every system in the simulation, including the
+        # extension system that sent it. Drop that cached handle so the
+        # restored systems are loaded from the new state. Keeping it makes
+        # loading into a different simulation fail, because the handle still
+        # points at the system that SetState removed.
+        self.__systems.clear()
+
         # Next, load the cache
         await self.__load_cache()
 

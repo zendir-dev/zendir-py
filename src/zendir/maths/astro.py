@@ -1920,8 +1920,14 @@ def get_sun_synchronous_inclination_estimate(
     :return: [rad] The estimated inclination of the orbit
     :rtype: float
     """
+    # The body orbits its parent. The Moon orbits the Earth, and every other
+    # body orbits the Sun. The mean motion of that orbit uses the parent's
+    # gravitational parameter, not the body's own.
+    parent: str = "earth" if planet.strip().lower() == "moon" else "sun"
+    if orbit_mean_motion == 0.0 or planet_j2 == 0.0 or planet_radius == 0.0:
+        return np.pi / 2.0
     mean_motion_body = mean_motion(
-        planet=planet, semi_major_axis=planet_semi_major_axis
+        planet=parent, semi_major_axis=planet_semi_major_axis
     )
     value = (
         -2.0
@@ -1929,8 +1935,11 @@ def get_sun_synchronous_inclination_estimate(
         * mean_motion_body
         / (3.0 * orbit_mean_motion * planet_j2)
     )
-    value = max(0.0, min(np.fabs(value), np.pi)) * np.sign(value)
-    return np.arccos(value)
+    # The result is cos(i), and arccos is only defined on [-1, 1].
+    if not np.isfinite(value):
+        return np.pi
+    value = float(max(-1.0, min(1.0, value)))
+    return float(np.arccos(value))
 
 
 def semi_lactus_rectum(semi_major_axis: float, eccentricity: float) -> float:
